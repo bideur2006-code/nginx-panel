@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panneau reverse proxy</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<form id="connexion" hidden>
+  <h1>Panneau reverse proxy</h1>
+  <label>Utilisateur <input name="utilisateur" autocomplete="username" required></label>
+  <label>Mot de passe <input name="mdp" type="password" autocomplete="current-password" required></label>
+  <button class="principal">Se connecter</button>
+  <p id="erreur-connexion" class="rouge"></p>
+</form>
+<div id="appli" hidden>
+  <header>
+    <strong>Reverse proxy</strong>
+    <span id="pastille" class="pastille"></span>
+    <nav>
+      <button data-vue="sites">Configuration</button>
+      <button data-vue="nouveau">Nouveau site</button>
+      <button data-vue="certificats">Certificats</button>
+      <button data-vue="blocage">Blocage</button>
+      <button data-vue="historique">Historique</button>
+      <button data-vue="acces">Journal d'accès</button>
+      <button data-vue="journal">Journal d'erreurs</button>
+    </nav>
+    <button id="tester">Tester la config</button>
+    <button id="quitter">Déconnexion</button>
+  </header>
+  <div id="message" hidden></div>
+  <div id="corps">
+    <aside id="liste"></aside>
+    <main id="vue"></main>
+  </div>
+</div>
+<script src="/aide.js"></script>
+<script src="/acces.js"></script>
+<script src="/blocage.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

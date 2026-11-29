@@ -1,0 +1,9 @@
+[Unit]
+Description=Mise à jour des bases de localisation DB-IP Lite
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=900
+ExecStart=/usr/bin/python3 -I /opt/rp-panel/maj-geoip.py

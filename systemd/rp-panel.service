@@ -1,0 +1,22 @@
+[Unit]
+Description=Panneau de gestion de Nginx (réseau local uniquement)
+After=network.target
+
+[Service]
+EnvironmentFile=/etc/rp-panel/panel.env
+ExecStart=/usr/bin/python3 -B /opt/rp-panel/serveur.py
+Restart=on-failure
+UMask=0077
+# Root est nécessaire pour écrire /etc/nginx et recharger Nginx ; le reste est verrouillé.
+ProtectSystem=strict
+ReadWritePaths=/etc/nginx /var/lib/rp-panel /var/log/nginx -/var/lib/nginx /run
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# Filtrage réseau par le noyau : réseaux privés + les serveurs DNS (ajoutés à l'installation).
+IPAddressDeny=any
+IPAddressAllow=localhost 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+
+[Install]
+WantedBy=multi-user.target

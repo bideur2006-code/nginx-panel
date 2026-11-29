@@ -1,0 +1,46 @@
+#!/bin/sh
+# Commande d'administration du panneau (installée dans /usr/sbin).
+APP=/opt/rp-panel
+usage() {
+  cat <<TXT
+Usage : sudo nginx-panel COMMANDE
+
+  etat                  état du panneau et de Nginx
+  mot-de-passe          changer l'identifiant et le mot de passe
+  journal               derniers messages du panneau
+  localisation          mettre à jour la base de localisation maintenant
+  desinstaller          retirer le panneau (vos sites et certificats restent)
+  desinstaller --tout   retirer aussi ses réglages, son historique et ses sauvegardes
+  version
+TXT
+}
+case "${1:-}" in
+  version) cat "$APP/VERSION"; exit 0 ;;
+  ""|-h|--help|aide) usage; exit 0 ;;
+esac
+[ "$(id -u)" -eq 0 ] || { echo "Lancez cette commande avec sudo." >&2; exit 1; }
+# Les réglages (port, dossier web…) valent aussi pour les commandes.
+if [ -f /etc/rp-panel/panel.env ]; then set -a; . /etc/rp-panel/panel.env; set +a; fi
+case "$1" in
+  etat) systemctl --no-pager status rp-panel nginx | grep -E '●|Active:' ;;
+  mot-de-passe) python3 -B "$APP/serveur.py" mot-de-passe && systemctl restart rp-panel ;;
+  journal) journalctl -u rp-panel -n 100 --no-pager ;;
+  localisation) systemctl start rp-geoip.service; journalctl -u rp-geoip -n 6 --no-pager ;;
+  desinstaller)
+    systemctl stop rp-panel 2>/dev/null
+    if ! python3 -B "$APP/serveur.py" protection-retirer; then
+      systemctl start rp-panel
+      echo "Désinstallation annulée : la configuration de Nginx n'a pas pu être nettoyée." >&2
+      exit 1
+    fi
+    systemctl disable --now rp-panel rp-geoip.timer certbot-renouvellement.timer 2>/dev/null
+    rm -rf /etc/systemd/system/rp-panel.service /etc/systemd/system/rp-panel.service.d \
+      /etc/systemd/system/rp-geoip.service /etc/systemd/system/rp-geoip.timer \
+      /etc/systemd/system/certbot-renouvellement.service /etc/systemd/system/certbot-renouvellement.timer
+    systemctl daemon-reload
+    rm -rf "$APP" /usr/sbin/nginx-panel
+    if [ "${2:-}" = "--tout" ]; then rm -rf /etc/rp-panel /var/lib/rp-panel /var/lib/rp-geoip
+    else echo "Réglages et historique gardés dans /etc/rp-panel et /var/lib/rp-panel."; fi
+    echo "Panneau désinstallé. Nginx, vos sites et vos certificats sont intacts." ;;
+  *) usage; exit 1 ;;
+esac

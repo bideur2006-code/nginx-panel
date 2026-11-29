@@ -1,0 +1,10 @@
+[Unit]
+Description=Mise à jour mensuelle de la localisation
+
+[Timer]
+OnCalendar=*-*-05 04:30:00
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

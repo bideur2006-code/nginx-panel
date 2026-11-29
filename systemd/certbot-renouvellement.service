@@ -1,0 +1,8 @@
+[Unit]
+Description=Renouvellement des certificats Let's Encrypt
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=@CERTBOT@ renew --quiet --deploy-hook "/usr/bin/systemctl reload nginx"
