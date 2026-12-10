@@ -3,107 +3,200 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nginx Panel — gérer un reverse proxy Nginx sans toucher aux fichiers</title>
+<title>Nginx Panel — ton reverse proxy Nginx, sans ligne de commande</title>
 <meta name="description" content="Interface web libre, accessible seulement depuis le réseau local, pour gérer un reverse proxy Nginx : sites, certificats HTTPS, blocage et journal des visites. Un seul fichier installe tout.">
-<meta name="theme-color" content="#0b0d10">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2f4bff">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="Nginx Panel">
-<meta property="og:title" content="Nginx Panel — ton reverse proxy Nginx, sans ligne de commande">
+<meta property="og:url" content="https://nginx-panel.bideur.fr/">
+<meta property="og:title" content="Nginx Panel — ton reverse proxy, sans ligne de commande">
 <meta property="og:description" content="Sites, certificats, blocage et journal d'accès depuis une page web locale. Linux, MIT.">
+<meta property="og:image" content="https://nginx-panel.bideur.fr/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
-:root{--fond:#0b0d10;--carte:#111317;--trait:#23272e;--texte:#f2f4f0;--doux:#9ba3ad;--vert:#c6ff3d;--menthe:#5cffb8}
+:root{--papier:#eef1f6;--blanc:#ffffff;--encre:#0b1430;--gris:#566079;--trait:#c9d0dd;--cobalt:#2f4bff;--menthe:#9cf2c8;--vert:#0f8a55;--rouge:#d03a2f;
+  --mono:ui-monospace,"JetBrains Mono","Cascadia Code",Consolas,monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--fond);color:var(--texte);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--vert)}
-a:focus-visible{outline:2px solid var(--texte);outline-offset:3px}
-code,pre{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace}
-.large{max-width:1080px;margin:0 auto;padding:0 22px}
-nav{display:flex;align-items:center;gap:22px;padding:20px 0;flex-wrap:wrap}
-nav .marque{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:700;color:var(--texte);text-decoration:none;font-size:1.15rem}
-nav a{text-decoration:none;color:var(--doux)}nav a:hover{color:var(--texte)}
-header{padding:56px 0 40px}
-.etiquette{display:inline-block;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--menthe);border:1px solid var(--trait);padding:4px 10px;border-radius:4px;margin-bottom:22px}
-h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;letter-spacing:-.03em;font-weight:800;max-width:15em}
-h1 em{font-style:normal;color:var(--vert)}
-.chapo{color:var(--doux);font-size:1.2rem;margin:22px 0 30px;max-width:36em}
+body{background:var(--papier);color:var(--encre);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background-image:linear-gradient(#0b14300a 1px,transparent 1px),linear-gradient(90deg,#0b14300a 1px,transparent 1px);background-size:28px 28px}
+a{color:var(--cobalt)}
+a:focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
+img{max-width:100%;height:auto;display:block}
+.large{max-width:1120px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono)}
+.label{font:600 .76rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cobalt)}
+
+/* Barre du haut : bande d'encre pleine */
+.bande{background:var(--encre);color:#fff}
+nav{display:flex;align-items:center;gap:26px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+nav .marque{display:flex;align-items:center;gap:12px;margin-right:auto;color:#fff;text-decoration:none;font:700 1.05rem var(--mono);letter-spacing:.02em}
+nav a{color:#b9c3dc;text-decoration:none;font:500 .92rem var(--mono)}nav a:hover{color:#fff}
+nav .gh{border:1.5px solid #fff;color:#fff;padding:6px 14px}nav .gh:hover{background:#fff;color:var(--encre)}
+
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding-top:72px;padding-bottom:64px}
+h1{font-size:clamp(2.3rem,5.6vw,3.9rem);line-height:1.14;letter-spacing:-.035em;font-weight:850;margin:18px 0 0}
+h1 mark{background:var(--menthe);color:var(--encre);padding:0 .1em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chapo{color:var(--gris);font-size:1.18rem;margin:22px 0 32px;max-width:32em}
 .boutons{display:flex;gap:12px;flex-wrap:wrap}
-.bouton{display:inline-block;padding:13px 24px;border-radius:6px;border:1px solid var(--trait);color:var(--texte);text-decoration:none;font-weight:650}
-.bouton.plein{background:var(--vert);border-color:var(--vert);color:#0b0d10}
-.bouton:hover{filter:brightness(1.1);border-color:var(--vert)}
-.capture{margin:46px 0 10px;border:1px solid var(--trait);border-radius:8px;overflow:hidden;background:var(--carte)}
-.capture img{display:block;width:100%;height:auto}
-section{padding:56px 0;border-top:1px solid var(--trait)}
-h2{font-size:clamp(1.6rem,3.5vw,2.3rem);letter-spacing:-.02em;margin-bottom:26px}
-.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
-.carte{background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:22px;position:relative}
-.carte::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--vert);border-radius:6px 0 0 6px}
-.carte h3{font-size:1.1rem;margin-bottom:8px}
-.carte p{color:var(--doux);font-size:.97rem}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.duo figure{border:1px solid var(--trait);border-radius:8px;overflow:hidden;background:var(--carte)}
-.duo img{display:block;width:100%;height:auto}
-.duo figcaption{padding:10px 14px;color:var(--doux);font-size:.92rem}
-pre{background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:18px 20px;overflow-x:auto;font-size:.95rem;margin:14px 0}
-ol.etapes{padding-left:1.3em;color:var(--doux)}ol.etapes li{margin:8px 0}ol.etapes strong{color:var(--texte)}
-table{width:100%;border-collapse:collapse;margin-top:10px}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--trait)}
-th{color:var(--doux);font-weight:600;font-size:.9rem;text-transform:uppercase;letter-spacing:.06em}
-.alerte{border:1px solid #6b5a12;background:#1a170b;border-radius:6px;padding:20px 22px}
-.alerte h3{color:#ffd84d;margin-bottom:8px}
-.alerte p,.alerte li{color:#d8d2b8}.alerte ul{padding-left:1.2em;margin-top:8px}
-footer{border-top:1px solid var(--trait);padding:30px 0 50px;color:var(--doux);font-size:.92rem}
-@media (max-width:720px){.duo{grid-template-columns:1fr}}
+.bouton{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border:2px solid var(--encre);color:var(--encre);text-decoration:none;font:700 .95rem var(--mono);background:var(--blanc);box-shadow:4px 4px 0 var(--encre);transition:transform .12s,box-shadow .12s}
+.bouton:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--encre)}
+.bouton.plein{background:var(--cobalt);border-color:var(--encre);color:#fff}
+.version{margin-top:18px;font:.85rem var(--mono);color:var(--gris)}
+
+/* Le schéma : les visites entrent à gauche et sont aiguillées vers les services */
+.schema{background:var(--blanc);border:2px solid var(--encre);box-shadow:8px 8px 0 var(--encre)}
+.schema .titre{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--encre);padding:10px 16px;font:600 .8rem var(--mono)}
+.schema .titre i{width:10px;height:10px;background:var(--vert);display:inline-block;margin-right:8px;animation:clignote 2s infinite}
+.route{display:grid;grid-template-columns:minmax(0,1.2fr) 34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px dashed var(--trait);font:.86rem var(--mono)}
+.route:last-child{border-bottom:0}
+.route .dom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.route .fleche{height:2px;background:var(--encre);position:relative;overflow:hidden}
+.route .fleche::after{content:"";position:absolute;top:-2px;left:-8px;width:8px;height:6px;background:var(--cobalt);animation:paquet 1.8s linear infinite}
+.route:nth-child(3) .fleche::after{animation-delay:.6s}.route:nth-child(4) .fleche::after{animation-delay:1.2s}
+.route .cible{color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.etat{font:700 .72rem var(--mono);padding:3px 8px;border:1.5px solid}
+.etat.ok{color:var(--vert);border-color:var(--vert)}.etat.ko{color:var(--rouge);border-color:var(--rouge)}
+.route.bloque .fleche{background:repeating-linear-gradient(90deg,var(--rouge) 0 4px,transparent 4px 8px)}.route.bloque .fleche::after{display:none}
+.route.bloque .dom{color:var(--rouge)}
+@keyframes paquet{to{left:100%}}
+@keyframes clignote{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+section{padding:80px 0;border-top:2px solid var(--encre)}
+h2{font-size:clamp(1.7rem,3.6vw,2.5rem);letter-spacing:-.03em;line-height:1.1;margin:12px 0 14px;font-weight:800}
+.intro{color:var(--gris);max-width:42em;margin-bottom:40px}
+.ecran{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:48px;align-items:center;margin-bottom:72px}
+.ecran:last-child{margin-bottom:0}
+.ecran.inverse>figure{order:-1}
+.ecran h3{font-size:1.45rem;margin:10px 0 14px;letter-spacing:-.02em}
+.ecran ul{list-style:none;color:var(--gris)}
+.ecran li{padding:8px 0 8px 26px;position:relative;border-bottom:1px solid var(--trait)}
+.ecran li::before{content:"";position:absolute;left:0;top:17px;width:12px;height:2px;background:var(--cobalt)}
+.ecran b{color:var(--encre);font-weight:650}
+.ecran figure{border:2px solid var(--encre);background:var(--blanc);box-shadow:8px 8px 0 var(--cobalt)}
+.ecran figcaption{border-top:2px solid var(--encre);padding:8px 14px;font:.8rem var(--mono);color:var(--gris)}
+
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;border:2px solid var(--encre);background:var(--blanc)}
+.case{padding:24px;border-right:1px solid var(--trait);border-bottom:1px solid var(--trait)}
+.case .num{font:700 .8rem var(--mono);color:var(--cobalt)}
+.case h3{font-size:1.08rem;margin:8px 0 6px}.case p{color:var(--gris);font-size:.95rem}
+
+pre{background:var(--encre);color:#e6ebff;padding:20px 22px;overflow-x:auto;font:.92rem/1.7 var(--mono);border-left:6px solid var(--cobalt);margin:20px 0}
+pre .c{color:#7f8db3}
+.etapes{counter-reset:e;list-style:none;display:grid;gap:12px;margin-top:22px}
+.etapes li{counter-increment:e;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;color:var(--gris)}
+.etapes li::before{content:counter(e,decimal-leading-zero);font:700 .9rem var(--mono);color:#fff;background:var(--encre);text-align:center;padding:6px 0}
+.etapes b{color:var(--encre)}
+table{width:100%;border-collapse:collapse;margin-top:30px;background:var(--blanc);border:2px solid var(--encre);font-size:.95rem}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--trait)}
+th{font:700 .75rem var(--mono);letter-spacing:.1em;text-transform:uppercase;background:var(--encre);color:#fff}
+.petit{color:var(--gris);font-size:.92rem;margin-top:14px}
+
+.avis{background:var(--encre);color:#fff;padding:36px 38px;border-left:10px solid var(--menthe)}
+.avis h2{color:#fff;font-size:1.6rem}.avis p,.avis li{color:#c9d1ea}.avis ul{padding-left:1.2em;margin-top:12px}.avis a{color:var(--menthe)}
+footer{background:var(--encre);color:#9aa6c6;font:.85rem/1.7 var(--mono);padding:30px 0 44px}
+footer a{color:#fff}
+
+@media (max-width:860px){header,.ecran{grid-template-columns:minmax(0,1fr)}.ecran.inverse>figure{order:0}header{padding-top:44px}}
 </style>
 </head>
 <body>
-<div class="large">
-<nav>
-  <a class="marque" href="#"><img src="favicon.svg" width="30" height="30" alt="">Nginx Panel</a>
+<div class="bande">
+<nav class="large">
+  <a class="marque" href="/"><img src="/logo.svg" alt="" width="34" height="34">nginx panel</a>
   <a href="#fonctions">Fonctions</a>
   <a href="#installer">Installer</a>
   <a href="#securite">Sécurité</a>
-  <a href="https://github.com/bideur2006-code/nginx-panel">GitHub</a>
+  <a class="gh" href="https://github.com/bideur2006-code/nginx-panel">GitHub</a>
 </nav>
+</div>
 
-<header>
-  <span class="etiquette">Libre · Linux · MIT</span>
-  <h1>Ton reverse proxy Nginx, <em>sans ligne de commande.</em></h1>
-  <p class="chapo">Une page web, accessible seulement depuis ton réseau local, pour publier tes services, gérer les certificats HTTPS, bloquer les indésirables et lire qui visite tes sites. Un seul fichier installe tout.</p>
-  <div class="boutons">
-    <a class="bouton plein" href="https://github.com/bideur2006-code/nginx-panel/releases/latest">Télécharger</a>
-    <a class="bouton" href="https://github.com/bideur2006-code/nginx-panel">Voir le code</a>
+<main>
+<header class="large">
+  <div>
+    <span class="label">// reverse proxy · réseau local</span>
+    <h1>Ton reverse proxy Nginx, <mark>sans ligne de commande</mark>.</h1>
+    <p class="chapo">Une page web, accessible seulement depuis chez toi, pour publier tes services, poser les certificats HTTPS, bloquer les indésirables et voir qui visite tes sites. Un seul fichier installe tout.</p>
+    <div class="boutons">
+      <a class="bouton plein" href="https://github.com/bideur2006-code/nginx-panel/releases/latest">↓ Télécharger</a>
+      <a class="bouton" href="https://github.com/bideur2006-code/nginx-panel">Code source</a>
+    </div>
+    <p class="version">Linux · systemd · Python 3.9+ · licence MIT</p>
   </div>
-  <div class="capture"><img src="configuration.png" alt="Écran de configuration d'un site, chaque réglage Nginx est expliqué" width="1280" height="820"></div>
+  <div class="schema" aria-label="Exemple : les visites sont aiguillées vers les bons services, les robots sont bloqués">
+    <div class="titre"><span><i></i>nginx · actif</span><span>3 sites</span></div>
+    <div class="route"><span class="dom">films.exemple.fr</span><span class="fleche"></span><span class="cible">10.0.0.12:8096</span><span class="etat ok">HTTPS</span></div>
+    <div class="route"><span class="dom">cloud.exemple.fr</span><span class="fleche"></span><span class="cible">10.0.0.20:443</span><span class="etat ok">HTTPS</span></div>
+    <div class="route"><span class="dom">photos.exemple.fr</span><span class="fleche"></span><span class="cible">10.0.0.31:2342</span><span class="etat ok">HTTPS</span></div>
+    <div class="route bloque"><span class="dom">/wp-login.php</span><span class="fleche"></span><span class="cible">robot · 185.x</span><span class="etat ko">BLOQUÉ</span></div>
+  </div>
 </header>
 
 <section id="fonctions">
-  <h2>Ce qu'il fait</h2>
-  <div class="grille">
-    <div class="carte"><h3>Sites</h3><p>Un fichier par domaine dans <code>sites-available</code>, activé ou désactivé d'un interrupteur.</p></div>
-    <div class="carte"><h3>Réglages expliqués</h3><p>Chaque option Nginx est décrite en français. Le fichier brut reste modifiable.</p></div>
-    <div class="carte"><h3>Filet de sécurité</h3><p>Chaque changement est sauvegardé, testé par <code>nginx -t</code>, puis appliqué. En cas d'erreur, l'ancienne configuration revient.</p></div>
-    <div class="carte"><h3>Certificats</h3><p>Let's Encrypt avec console en direct, ou certificats locaux. Ajout à la configuration et renouvellement automatiques.</p></div>
-    <div class="carte"><h3>Blocage</h3><p>Pays, régions, adresses IP, robots, pages pièges, limite de débit. Tout est désactivé à l'installation.</p></div>
-    <div class="carte"><h3>Journal d'accès</h3><p>Visiteurs, pays, ville et tentatives suspectes. La localisation se fait sur ton serveur : aucune adresse n'est envoyée ailleurs.</p></div>
+<div class="large">
+  <span class="label">// 01 · fonctions</span>
+  <h2>Tout ce qu'on fait d'habitude dans les fichiers de Nginx.</h2>
+  <p class="intro">Chaque réglage est expliqué en français. Avant d'appliquer un changement, le panneau le sauvegarde et le teste. Si quelque chose casse, l'ancienne configuration revient toute seule.</p>
+
+  <div class="ecran">
+    <div>
+      <span class="label">sites</span>
+      <h3>Publier un service en quelques champs</h3>
+      <ul>
+        <li><b>Un fichier par domaine</b> dans <code class="mono">sites-available</code>, activé d'un interrupteur.</li>
+        <li><b>Champs expliqués</b> : chaque option dit à quoi elle sert. Le fichier brut reste modifiable.</li>
+        <li><b>Filet de sécurité</b> : sauvegarde, test <code class="mono">nginx -t</code>, retour arrière et historique.</li>
+      </ul>
+    </div>
+    <figure><img src="/nouveau-site.png" alt="Écran Nouveau site du panneau" width="1280" height="820" loading="lazy"><figcaption>Nouveau site</figcaption></figure>
   </div>
-  <div class="duo" style="margin-top:26px">
-    <figure><img src="nouveau-site.png" alt="Publier un nouveau service" loading="lazy"><figcaption>Publier un nouveau service</figcaption></figure>
-    <figure><img src="blocage.png" alt="Écran de blocage" loading="lazy"><figcaption>Bloquer pays, IP et robots</figcaption></figure>
+
+  <div class="ecran inverse">
+    <div>
+      <span class="label">certificats</span>
+      <h3>HTTPS sans se battre avec Certbot</h3>
+      <ul>
+        <li><b>Let's Encrypt</b> avec la console en direct, ou <b>certificats locaux</b>.</li>
+        <li>Ajout automatique à la configuration du site.</li>
+        <li><b>Renouvellement</b> et suppression complète en un clic.</li>
+      </ul>
+    </div>
+    <figure><img src="/configuration.png" alt="Écran de configuration d'un site" width="1280" height="820" loading="lazy"><figcaption>Configuration d'un site</figcaption></figure>
   </div>
+
+  <div class="ecran">
+    <div>
+      <span class="label">blocage · journal</span>
+      <h3>Garder les indésirables dehors</h3>
+      <ul>
+        <li><b>Pays, régions, adresses IP</b>, robots, pages pièges, limite de débit.</li>
+        <li><b>Tout est désactivé</b> à l'installation : rien ne change tant que tu ne l'actives pas.</li>
+        <li><b>Journal d'accès lisible</b> : visiteurs, pays, ville, tentatives suspectes. La localisation se fait sur ton serveur.</li>
+      </ul>
+    </div>
+    <figure><img src="/blocage.png" alt="Écran Blocage du panneau" width="1280" height="820" loading="lazy"><figcaption>Blocage</figcaption></figure>
+  </div>
+</div>
 </section>
 
 <section id="installer">
-  <h2>Installer</h2>
-  <p style="color:var(--doux)">Il faut <strong style="color:var(--texte)">systemd</strong>, <strong style="color:var(--texte)">Python 3.9+</strong> et une distribution avec <code>apt</code>, <code>dnf</code>, <code>pacman</code> ou <code>zypper</code>. Télécharge <code>nginx-panel-X.Y.Z.run</code> et <code>SHA256SUMS.txt</code> depuis la <a href="https://github.com/bideur2006-code/nginx-panel/releases/latest">dernière version</a>, puis sur le serveur :</p>
-<pre>sha256sum -c SHA256SUMS.txt
+<div class="large">
+  <span class="label">// 02 · installer</span>
+  <h2>Un fichier, une commande.</h2>
+  <p class="intro">Télécharge <code class="mono">nginx-panel-X.Y.Z.run</code> et <code class="mono">SHA256SUMS.txt</code> depuis la <a href="https://github.com/bideur2006-code/nginx-panel/releases/latest">dernière version</a>, puis sur le serveur :</p>
+<pre><span class="c"># vérifier le fichier, puis installer</span>
+sha256sum -c SHA256SUMS.txt
 sudo sh nginx-panel-*.run</pre>
   <ol class="etapes">
-    <li><strong>Identifiant et mot de passe</strong> : l'installateur te les demande.</li>
-    <li><strong>Adresse du panneau</strong> : <code>https://ADRESSE_DU_SERVEUR:8765</code>. Le certificat est auto-signé, créé sur ton serveur.</li>
-    <li><strong>Tes sites existants</strong> continuent de marcher. Une sauvegarde de <code>/etc/nginx</code> est faite avant tout changement.</li>
+    <li><span><b>Identifiant et mot de passe</b> : l'installateur te les demande.</span></li>
+    <li><span><b>Ouvre le panneau</b> sur <code class="mono">https://ADRESSE_DU_SERVEUR:8765</code>. Le certificat est auto-signé, créé sur ton serveur.</span></li>
+    <li><span><b>Tes sites existants</b> continuent de marcher. <code class="mono">/etc/nginx</code> est sauvegardé avant tout changement.</span></li>
   </ol>
   <table>
     <thead><tr><th>Distribution</th><th>Installation</th><th>Blocage par pays</th></tr></thead>
@@ -112,20 +205,25 @@ sudo sh nginx-panel-*.run</pre>
       <tr><td>Ubuntu 24.04</td><td>✅</td><td>✅</td></tr>
       <tr><td>Arch Linux</td><td>✅</td><td>✅</td></tr>
       <tr><td>openSUSE Tumbleweed</td><td>✅</td><td>✅</td></tr>
-      <tr><td>Fedora 44</td><td>✅</td><td>❌ pas de module <code>geoip2</code></td></tr>
+      <tr><td>Fedora 44</td><td>✅</td><td>❌ pas de module <code class="mono">geoip2</code></td></tr>
     </tbody>
   </table>
-  <p style="color:var(--doux);margin-top:12px;font-size:.95rem">Pas encore essayé : RHEL, AlmaLinux, Rocky Linux, SELinux actif, pare-feu actif.</p>
+  <p class="petit">Pas encore essayé : RHEL, AlmaLinux, Rocky Linux, SELinux actif, pare-feu actif.</p>
+</div>
 </section>
 
 <section id="securite">
-  <h2>Sécurité</h2>
-  <div class="grille">
-    <div class="carte"><h3>Réseau local seulement</h3><p>Seules les adresses IPv4 privées sont acceptées. N'ouvre jamais le port 8765 sur Internet.</p></div>
-    <div class="carte"><h3>Connexion protégée</h3><p>HTTPS, mot de passe haché, blocage après cinq essais ratés, session d'une heure.</p></div>
+<div class="large">
+  <span class="label">// 03 · sécurité</span>
+  <h2>Fait pour rester chez toi.</h2>
+  <div class="grille" style="margin:30px 0 40px">
+    <div class="case"><span class="num">01</span><h3>Réseau local seulement</h3><p>Seules les adresses privées sont acceptées, même derrière un nom de domaine. N'ouvre jamais le port 8765 sur Internet.</p></div>
+    <div class="case"><span class="num">02</span><h3>Connexion protégée</h3><p>HTTPS, mot de passe haché, blocage après cinq essais ratés, session d'une heure.</p></div>
+    <div class="case"><span class="num">03</span><h3>Rien ne sort</h3><p>La localisation des visiteurs est faite sur ton serveur. Aucune adresse n'est envoyée à un service extérieur.</p></div>
   </div>
-  <div class="alerte" style="margin-top:22px">
-    <h3>⚠️ Projet « vibe codé »</h3>
+  <div class="avis">
+    <span class="label" style="color:var(--menthe)">// à lire</span>
+    <h2>Projet « vibe codé »</h2>
     <p>Je ne suis pas développeur : ce projet a été entièrement écrit par <a href="https://claude.com/claude-code">Claude Code</a>, l'IA d'Anthropic, à partir de mes demandes.</p>
     <ul>
       <li>Le code n'a été ni relu par un développeur ni audité.</li>
@@ -133,11 +231,15 @@ sudo sh nginx-panel-*.run</pre>
       <li>Il est fourni tel quel, sans garantie.</li>
     </ul>
   </div>
+</div>
 </section>
+</main>
 
 <footer>
-  Nginx Panel · licence <a href="https://github.com/bideur2006-code/nginx-panel/blob/main/LICENSE">MIT</a> · par <a href="https://bideur.fr">bideur.fr</a> · localisation : <a href="https://db-ip.com">DB-IP</a> (CC BY 4.0). Projet non affilié aux éditeurs de Nginx.
-</footer>
+<div class="large">
+  nginx panel · licence <a href="https://github.com/bideur2006-code/nginx-panel/blob/main/LICENSE">MIT</a> · par <a href="https://bideur.fr">bideur.fr</a><br>
+  Localisation : <a href="https://db-ip.com">DB-IP</a> (CC BY 4.0). Projet non affilié aux éditeurs de Nginx.
 </div>
+</footer>
 </body>
 </html>

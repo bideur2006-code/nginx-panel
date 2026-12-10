@@ -1,4 +1,8 @@
-# Nginx Panel
+<p align="center"><img src="site/logo.svg" alt="Logo de Nginx Panel" width="110"></p>
+
+<h1 align="center">Nginx Panel</h1>
+
+<p align="center"><b><a href="https://nginx-panel.bideur.fr">nginx-panel.bideur.fr</a></b> · <a href="https://github.com/bideur2006-code/nginx-panel/releases/latest">Télécharger</a></p>
 
 Une interface web, **accessible seulement depuis le réseau local**, pour gérer un reverse proxy
 Nginx : sites, certificats HTTPS, blocage des indésirables et journal des visites.
@@ -135,6 +139,10 @@ certificats restent. Les paquets installés, les lignes `include` et `load_modul
 
 - **N'exposez jamais le panneau à Internet** (pas de redirection de port vers 8765).
 - Seules les adresses privées IPv4 sont acceptées, avec un filtrage supplémentaire par systemd.
+- **Derrière un nom de domaine** (le panneau publié par Nginx lui-même) : le panneau vérifie aussi
+  l'adresse réelle du visiteur transmise par le proxy (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`)
+  et refuse tout visiteur venant d'Internet. Le nom doit être ajouté avec `--nom` à l'installation.
+  Le modèle « Nouveau site » transmet ces en-têtes ; si vous écrivez le bloc vous-même, gardez-les.
 - HTTPS, mot de passe haché (PBKDF2), blocage après cinq essais ratés, session d'une heure,
   protection contre les requêtes forgées et le *DNS rebinding*.
 - Le service tourne en root (nécessaire pour Nginx et les certificats), avec un système de

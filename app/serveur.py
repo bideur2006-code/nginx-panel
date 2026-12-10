@@ -614,8 +614,31 @@ def connexion(ip, c):
 
 # ---------- HTTP ----------
 
+def adresses_transmises(entetes):
+    """Adresses des visiteurs annoncées par un reverse proxy (X-Forwarded-For, X-Real-IP, Forwarded)."""
+    vues = []
+    for nom in ('X-Forwarded-For', 'X-Real-IP'):
+        for valeur in entetes.get_all(nom) or []:
+            vues += [v.strip() for v in valeur.split(',') if v.strip()]
+    for valeur in entetes.get_all('Forwarded') or []:
+        for m in re.finditer(r'for=("?)\[?([^\]";,]+)', valeur, re.I):
+            vues.append(m.group(2))
+    propres = []
+    for v in vues:
+        v = v.strip('"')
+        if v.startswith('[') and ']' in v:          # [IPv6]:port
+            v = v[1:v.index(']')]
+        elif v.count(':') == 1:                     # IPv4:port
+            v = v.split(':')[0]
+        if v.lower().startswith('::ffff:'):
+            v = v[7:]
+        propres.append(v)
+    return propres
+
+
 STATIQUES = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
-             '/aide.js': ('aide.js', 'text/javascript'), '/blocage.js': ('blocage.js', 'text/javascript'), '/acces.js': ('acces.js', 'text/javascript'), '/style.css': ('style.css', 'text/css')}
+             '/aide.js': ('aide.js', 'text/javascript'), '/blocage.js': ('blocage.js', 'text/javascript'), '/acces.js': ('acces.js', 'text/javascript'), '/style.css': ('style.css', 'text/css'),
+             '/logo.svg': ('logo.svg', 'image/svg+xml')}
 
 
 class Gestionnaire(BaseHTTPRequestHandler):
@@ -641,6 +664,15 @@ class Gestionnaire(BaseHTTPRequestHandler):
         ip = ipaddress.ip_address(self.client_address[0])
         if not any(ip in r for r in RESEAUX):
             raise Refus('Accès réservé au réseau local.', 403)
+        # Derrière un reverse proxy, l'adresse vue est celle du proxy : on vérifie aussi
+        # celles qu'il transmet, sinon un visiteur d'Internet passerait pour un voisin.
+        for adresse in adresses_transmises(self.headers):
+            try:
+                a = ipaddress.ip_address(adresse)
+            except ValueError:
+                raise Refus('Accès réservé au réseau local.', 403)
+            if not any(a in r for r in RESEAUX):
+                raise Refus('Accès réservé au réseau local.', 403)
         hote = (self.headers.get('Host') or '').rsplit(':', 1)[0].lower()
         if not hote_autorise(hote):
             raise Refus('Nom d’hôte non autorisé.', 403)

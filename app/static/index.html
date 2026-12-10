@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Panneau reverse proxy</title>
+<title>Nginx Panel</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <form id="connexion" hidden>
-  <h1>Panneau reverse proxy</h1>
+  <h1 class="marque"><img src="/logo.svg" alt="">nginx panel</h1>
   <label>Utilisateur <input name="utilisateur" autocomplete="username" required></label>
   <label>Mot de passe <input name="mdp" type="password" autocomplete="current-password" required></label>
   <button class="principal">Se connecter</button>
@@ -16,7 +17,7 @@
 </form>
 <div id="appli" hidden>
   <header>
-    <strong>Reverse proxy</strong>
+    <strong class="marque"><img src="/logo.svg" alt="">nginx panel</strong>
     <span id="pastille" class="pastille"></span>
     <nav>
       <button data-vue="sites">Configuration</button>

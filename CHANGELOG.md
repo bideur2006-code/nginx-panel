@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.1.0
+
+- Nouvelle identité visuelle : logo, couleurs (bleu cobalt et encre), interface du panneau assortie, thème sombre automatique.
+- Sécurité : derrière un nom de domaine, l'adresse réelle du visiteur transmise par le proxy est vérifiée ; un visiteur d'Internet est refusé.
+- Site du projet : https://nginx-panel.bideur.fr (sources dans `site/`).
+
 ## 1.0.0
 
 Première version publique.
