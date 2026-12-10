@@ -164,6 +164,7 @@ bibliothèque externe (hormis le lecteur de localisation de la distribution).
 | `installer/` | installateur, en-tête du `.run`, commande `nginx-panel` |
 | `tests/` | tests |
 | `docs/` | captures d'écran et notes de version |
+| `site/` | page web de présentation du projet (HTML statique) |
 
 ## Crédits et licence
 

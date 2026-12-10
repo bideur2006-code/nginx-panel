@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nginx Panel — gérer un reverse proxy Nginx sans toucher aux fichiers</title>
+<meta name="description" content="Interface web libre, accessible seulement depuis le réseau local, pour gérer un reverse proxy Nginx : sites, certificats HTTPS, blocage et journal des visites. Un seul fichier installe tout.">
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Nginx Panel">
+<meta property="og:title" content="Nginx Panel — ton reverse proxy Nginx, sans ligne de commande">
+<meta property="og:description" content="Sites, certificats, blocage et journal d'accès depuis une page web locale. Linux, MIT.">
+<style>
+:root{--fond:#0b0d10;--carte:#111317;--trait:#23272e;--texte:#f2f4f0;--doux:#9ba3ad;--vert:#c6ff3d;--menthe:#5cffb8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--fond);color:var(--texte);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--vert)}
+a:focus-visible{outline:2px solid var(--texte);outline-offset:3px}
+code,pre{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace}
+.large{max-width:1080px;margin:0 auto;padding:0 22px}
+nav{display:flex;align-items:center;gap:22px;padding:20px 0;flex-wrap:wrap}
+nav .marque{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:700;color:var(--texte);text-decoration:none;font-size:1.15rem}
+nav a{text-decoration:none;color:var(--doux)}nav a:hover{color:var(--texte)}
+header{padding:56px 0 40px}
+.etiquette{display:inline-block;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--menthe);border:1px solid var(--trait);padding:4px 10px;border-radius:4px;margin-bottom:22px}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;letter-spacing:-.03em;font-weight:800;max-width:15em}
+h1 em{font-style:normal;color:var(--vert)}
+.chapo{color:var(--doux);font-size:1.2rem;margin:22px 0 30px;max-width:36em}
+.boutons{display:flex;gap:12px;flex-wrap:wrap}
+.bouton{display:inline-block;padding:13px 24px;border-radius:6px;border:1px solid var(--trait);color:var(--texte);text-decoration:none;font-weight:650}
+.bouton.plein{background:var(--vert);border-color:var(--vert);color:#0b0d10}
+.bouton:hover{filter:brightness(1.1);border-color:var(--vert)}
+.capture{margin:46px 0 10px;border:1px solid var(--trait);border-radius:8px;overflow:hidden;background:var(--carte)}
+.capture img{display:block;width:100%;height:auto}
+section{padding:56px 0;border-top:1px solid var(--trait)}
+h2{font-size:clamp(1.6rem,3.5vw,2.3rem);letter-spacing:-.02em;margin-bottom:26px}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:22px;position:relative}
+.carte::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--vert);border-radius:6px 0 0 6px}
+.carte h3{font-size:1.1rem;margin-bottom:8px}
+.carte p{color:var(--doux);font-size:.97rem}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.duo figure{border:1px solid var(--trait);border-radius:8px;overflow:hidden;background:var(--carte)}
+.duo img{display:block;width:100%;height:auto}
+.duo figcaption{padding:10px 14px;color:var(--doux);font-size:.92rem}
+pre{background:var(--carte);border:1px solid var(--trait);border-radius:6px;padding:18px 20px;overflow-x:auto;font-size:.95rem;margin:14px 0}
+ol.etapes{padding-left:1.3em;color:var(--doux)}ol.etapes li{margin:8px 0}ol.etapes strong{color:var(--texte)}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--trait)}
+th{color:var(--doux);font-weight:600;font-size:.9rem;text-transform:uppercase;letter-spacing:.06em}
+.alerte{border:1px solid #6b5a12;background:#1a170b;border-radius:6px;padding:20px 22px}
+.alerte h3{color:#ffd84d;margin-bottom:8px}
+.alerte p,.alerte li{color:#d8d2b8}.alerte ul{padding-left:1.2em;margin-top:8px}
+footer{border-top:1px solid var(--trait);padding:30px 0 50px;color:var(--doux);font-size:.92rem}
+@media (max-width:720px){.duo{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="large">
+<nav>
+  <a class="marque" href="#"><img src="favicon.svg" width="30" height="30" alt="">Nginx Panel</a>
+  <a href="#fonctions">Fonctions</a>
+  <a href="#installer">Installer</a>
+  <a href="#securite">Sécurité</a>
+  <a href="https://github.com/bideur2006-code/nginx-panel">GitHub</a>
+</nav>
+
+<header>
+  <span class="etiquette">Libre · Linux · MIT</span>
+  <h1>Ton reverse proxy Nginx, <em>sans ligne de commande.</em></h1>
+  <p class="chapo">Une page web, accessible seulement depuis ton réseau local, pour publier tes services, gérer les certificats HTTPS, bloquer les indésirables et lire qui visite tes sites. Un seul fichier installe tout.</p>
+  <div class="boutons">
+    <a class="bouton plein" href="https://github.com/bideur2006-code/nginx-panel/releases/latest">Télécharger</a>
+    <a class="bouton" href="https://github.com/bideur2006-code/nginx-panel">Voir le code</a>
+  </div>
+  <div class="capture"><img src="configuration.png" alt="Écran de configuration d'un site, chaque réglage Nginx est expliqué" width="1280" height="820"></div>
+</header>
+
+<section id="fonctions">
+  <h2>Ce qu'il fait</h2>
+  <div class="grille">
+    <div class="carte"><h3>Sites</h3><p>Un fichier par domaine dans <code>sites-available</code>, activé ou désactivé d'un interrupteur.</p></div>
+    <div class="carte"><h3>Réglages expliqués</h3><p>Chaque option Nginx est décrite en français. Le fichier brut reste modifiable.</p></div>
+    <div class="carte"><h3>Filet de sécurité</h3><p>Chaque changement est sauvegardé, testé par <code>nginx -t</code>, puis appliqué. En cas d'erreur, l'ancienne configuration revient.</p></div>
+    <div class="carte"><h3>Certificats</h3><p>Let's Encrypt avec console en direct, ou certificats locaux. Ajout à la configuration et renouvellement automatiques.</p></div>
+    <div class="carte"><h3>Blocage</h3><p>Pays, régions, adresses IP, robots, pages pièges, limite de débit. Tout est désactivé à l'installation.</p></div>
+    <div class="carte"><h3>Journal d'accès</h3><p>Visiteurs, pays, ville et tentatives suspectes. La localisation se fait sur ton serveur : aucune adresse n'est envoyée ailleurs.</p></div>
+  </div>
+  <div class="duo" style="margin-top:26px">
+    <figure><img src="nouveau-site.png" alt="Publier un nouveau service" loading="lazy"><figcaption>Publier un nouveau service</figcaption></figure>
+    <figure><img src="blocage.png" alt="Écran de blocage" loading="lazy"><figcaption>Bloquer pays, IP et robots</figcaption></figure>
+  </div>
+</section>
+
+<section id="installer">
+  <h2>Installer</h2>
+  <p style="color:var(--doux)">Il faut <strong style="color:var(--texte)">systemd</strong>, <strong style="color:var(--texte)">Python 3.9+</strong> et une distribution avec <code>apt</code>, <code>dnf</code>, <code>pacman</code> ou <code>zypper</code>. Télécharge <code>nginx-panel-X.Y.Z.run</code> et <code>SHA256SUMS.txt</code> depuis la <a href="https://github.com/bideur2006-code/nginx-panel/releases/latest">dernière version</a>, puis sur le serveur :</p>
+<pre>sha256sum -c SHA256SUMS.txt
+sudo sh nginx-panel-*.run</pre>
+  <ol class="etapes">
+    <li><strong>Identifiant et mot de passe</strong> : l'installateur te les demande.</li>
+    <li><strong>Adresse du panneau</strong> : <code>https://ADRESSE_DU_SERVEUR:8765</code>. Le certificat est auto-signé, créé sur ton serveur.</li>
+    <li><strong>Tes sites existants</strong> continuent de marcher. Une sauvegarde de <code>/etc/nginx</code> est faite avant tout changement.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Distribution</th><th>Installation</th><th>Blocage par pays</th></tr></thead>
+    <tbody>
+      <tr><td>Debian 13</td><td>✅</td><td>✅</td></tr>
+      <tr><td>Ubuntu 24.04</td><td>✅</td><td>✅</td></tr>
+      <tr><td>Arch Linux</td><td>✅</td><td>✅</td></tr>
+      <tr><td>openSUSE Tumbleweed</td><td>✅</td><td>✅</td></tr>
+      <tr><td>Fedora 44</td><td>✅</td><td>❌ pas de module <code>geoip2</code></td></tr>
+    </tbody>
+  </table>
+  <p style="color:var(--doux);margin-top:12px;font-size:.95rem">Pas encore essayé : RHEL, AlmaLinux, Rocky Linux, SELinux actif, pare-feu actif.</p>
+</section>
+
+<section id="securite">
+  <h2>Sécurité</h2>
+  <div class="grille">
+    <div class="carte"><h3>Réseau local seulement</h3><p>Seules les adresses IPv4 privées sont acceptées. N'ouvre jamais le port 8765 sur Internet.</p></div>
+    <div class="carte"><h3>Connexion protégée</h3><p>HTTPS, mot de passe haché, blocage après cinq essais ratés, session d'une heure.</p></div>
+  </div>
+  <div class="alerte" style="margin-top:22px">
+    <h3>⚠️ Projet « vibe codé »</h3>
+    <p>Je ne suis pas développeur : ce projet a été entièrement écrit par <a href="https://claude.com/claude-code">Claude Code</a>, l'IA d'Anthropic, à partir de mes demandes.</p>
+    <ul>
+      <li>Le code n'a été ni relu par un développeur ni audité.</li>
+      <li>Le panneau tourne en root et modifie la configuration de Nginx : essaie-le d'abord sur une machine qui n'est pas critique.</li>
+      <li>Il est fourni tel quel, sans garantie.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  Nginx Panel · licence <a href="https://github.com/bideur2006-code/nginx-panel/blob/main/LICENSE">MIT</a> · par <a href="https://bideur.fr">bideur.fr</a> · localisation : <a href="https://db-ip.com">DB-IP</a> (CC BY 4.0). Projet non affilié aux éditeurs de Nginx.
+</footer>
+</div>
+</body>
+</html>
