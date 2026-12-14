@@ -34,6 +34,9 @@ case "$1" in
       exit 1
     fi
     systemctl disable --now rp-panel rp-geoip.timer certbot-renouvellement.timer 2>/dev/null
+    # Fail2ban reste installé : on retire seulement ce que le panneau y a ajouté.
+    rm -f /etc/fail2ban/jail.d/nginx-panel.local /etc/fail2ban/filter.d/nginx-panel-*.conf
+    fail2ban-client reload >/dev/null 2>&1 || true
     rm -rf /etc/systemd/system/rp-panel.service /etc/systemd/system/rp-panel.service.d \
       /etc/systemd/system/rp-geoip.service /etc/systemd/system/rp-geoip.timer \
       /etc/systemd/system/certbot-renouvellement.service /etc/systemd/system/certbot-renouvellement.timer

@@ -33,6 +33,8 @@ verifier "sites existants non modifiés à l'installation" "! grep -q rp-protect
 
 echo "== utilisation (par l'interface web)"
 python3 -u "$ICI/essai_api.py" "$MDP" || ECHECS=$((ECHECS+1))
+echo "== protection (blocage, essai de visite, Fail2ban)"
+python3 -u "$ICI/essai_protection.py" "$MDP" || ECHECS=$((ECHECS+1))
 verifier "site existant toujours là" "page existant.test | grep -q 'SITE EXISTANT'"
 
 echo "== mise à jour (relancer le même fichier)"

@@ -35,8 +35,11 @@ Nginx : sites, certificats HTTPS, blocage des indésirables et journal des visit
   En cas d'échec, l'ancienne configuration est remise. Un historique permet de revenir en arrière.
 - **Certificats** : Let's Encrypt (avec console en direct) ou certificats locaux, ajout
   automatique à la configuration, renouvellement, suppression complète.
-- **Blocage** : continents, pays, régions, adresses IP, robots, pages pièges, limite de débit.
-  Le réseau local et la validation Let's Encrypt ne sont jamais bloqués.
+- **Protection** : blocage par continents, pays, régions, adresses IP, robots, pages pièges et
+  limite de débit, avec un diagnostic en clair et un bouton **« Tester une visite »** qui vérifie
+  la décision de Nginx. Le réseau local et la validation Let's Encrypt ne sont jamais bloqués.
+- **Fail2ban** intégré : les adresses qui insistent (pages pièges, scanners, rafales) sont bannies
+  au pare-feu pour une durée choisie ; liste des bannis et « Débannir ».
   **Tout est désactivé à l'installation.**
 - **Connexion par OpenID Connect** (facultative) : Authelia, Authentik, Keycloak… avec leur
   double authentification. Accès limité à des utilisateurs ou des groupes ; le mot de passe local
@@ -45,9 +48,9 @@ Nginx : sites, certificats HTTPS, blocage des indésirables et journal des visit
   suspectes. La localisation est faite **sur le serveur** : les adresses des visiteurs ne sont
   envoyées à personne.
 
-| Nouveau site | Blocage |
+| Nouveau site | Protection |
 |---|---|
-| ![Publier un nouveau service](docs/nouveau-site.png) | ![Écran de blocage](docs/blocage.png) |
+| ![Publier un nouveau service](docs/nouveau-site.png) | ![Écran Protection : vue d’ensemble](docs/blocage.png) |
 
 ## Distributions
 
@@ -101,7 +104,8 @@ Pour regarder le contenu du fichier avant de l'exécuter :
 ### Ce que l'installateur fait sur le serveur
 
 1. Installe les paquets : Nginx, Python, OpenSSL, et si possible Certbot, le lecteur de
-   localisation et le module `geoip2`.
+   localisation, le module `geoip2` et Fail2ban (avec ses filtres `nginx-panel-*`, sans
+   surveillance activée ; sur Debian, Fail2ban protège aussi SSH par défaut).
 2. Vérifie que la configuration actuelle de Nginx est valide (sinon, il s'arrête sans la
    modifier).
 3. Sauvegarde `/etc/nginx` dans `/var/lib/rp-panel/`.
@@ -163,6 +167,11 @@ client, un secret et les utilisateurs ou groupes autorisés. L'écran affiche l'
 - Le service tourne en root (nécessaire pour Nginx et les certificats), avec un système de
   fichiers en lecture seule en dehors des dossiers utiles.
 
+**Fail2ban** ne ferme que les ports web (80 et 443) à une adresse bannie, sauf la surveillance SSH.
+Il ne bannit jamais le réseau local ni les adresses « Toujours autoriser ». Il a besoin que Nginx
+voie la **vraie adresse** des visiteurs : si la box ou un pare-feu la remplace (NAT sortant,
+autre proxy), la vue d'ensemble le signale.
+
 **Limites du blocage :** la localisation d'une adresse IP est approximative (surtout la région),
 un VPN la contourne, et les robots peuvent mentir sur leur identité. Le filtre « pages pièges »
 bloque notamment WordPress et phpMyAdmin : ne l'activez pas si vous les hébergez.
@@ -173,6 +182,7 @@ bloque notamment WordPress et phpMyAdmin : ne l'activez pas si vous les héberge
 ./construire.sh                  # fabrique dist/nginx-panel-VERSION.run et sa somme de contrôle
 python3 tests/test_analyseur.py  # tests de l'analyseur de configuration
 python3 tests/test_oidc.py       # connexion OpenID Connect, avec un faux fournisseur
+# (essai-installation.sh lance aussi tests/essai_protection.py : blocage, essais de visite, Fail2ban)
 # Parcours complet, sur une machine JETABLE uniquement :
 sudo sh tests/essai-installation.sh dist/nginx-panel-*.run --machine-jetable
 ```

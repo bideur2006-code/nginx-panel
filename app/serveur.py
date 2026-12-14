@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 import acces
+import bannissement
 import protection
 import certificats as gestion_certs
 import integration
@@ -435,6 +436,8 @@ def api_get(route, q):
         return {'texte': '\n'.join(lire_depuis(max(0, taille - 60_000)).splitlines()[-200:])}
     if route == 'protection':
         return protection.vue(sys.modules[__name__])
+    if route == 'bannissement':
+        return bannissement.vue()
     if route == 'oidc':
         return oidc.vue()
     if route == 'historique':
@@ -481,7 +484,18 @@ def api_post(route, c):
         if route in gestion_certs.ACTIONS:
             return gestion_certs.ACTIONS[route](sys.modules[__name__], c)
         if route == 'protection-appliquer':
-            return protection.appliquer(sys.modules[__name__], c)
+            ici = sys.modules[__name__]
+            avant = protection.lire_reglages(ici)['ips_autorisees']
+            res = protection.appliquer(ici, c)
+            if protection.lire_reglages(ici)['ips_autorisees'] != avant:
+                bannissement.suivre_autorisations(ici)
+            return res
+        if route == 'protection-tester':
+            return protection.tester(sys.modules[__name__], c)
+        if route == 'bannissement-appliquer':
+            return bannissement.appliquer(sys.modules[__name__], c)
+        if route == 'bannissement-debannir':
+            return bannissement.debannir(sys.modules[__name__], c)
         if route == 'oidc-enregistrer':
             return oidc.enregistrer(c, Refus)
         if route == 'bloquer-ip':

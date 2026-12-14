@@ -1,5 +1,22 @@
 # Journal des versions
 
+## 1.3.0
+
+- Écran **Protection** (ancien « Blocage ») refait, en quatre onglets :
+  - **Vue d'ensemble** : état en un coup d'œil, diagnostic en clair (règles absentes, sites non
+    protégés, Nginx qui ne voit pas les vraies adresses des visiteurs…), ce que fait la protection
+    en phrases simples, adresses refusées regroupées avec « Toujours autoriser » / « Toujours bloquer » ;
+  - **Règles de blocage** : une carte par règle avec son interrupteur, préréglages de débit,
+    bouton « Protection recommandée » ;
+  - **Fail2ban** : bannissement automatique au pare-feu (pages pièges et robots, rafales
+    d'erreurs, dépassements de débit, SSH, récidivistes), préréglages Doux / Normal / Strict,
+    liste des adresses bannies avec « Débannir » ;
+  - **Tester une visite** : envoie une vraie requête à Nginx en se faisant passer pour une adresse
+    (pays), un logiciel et une page, puis explique la décision étape par étape.
+- L'installateur installe Fail2ban et ses filtres (aucune surveillance n'est activée d'office).
+- Le blocage examine une variable `$rp_ip` : l'adresse du visiteur, ou celle d'un essai venant
+  de la machine elle-même (jamais d'Internet).
+
 ## 1.2.0
 
 - Nouvel écran **Paramètres** : connexion au panneau par **OpenID Connect** (Authelia, Authentik,

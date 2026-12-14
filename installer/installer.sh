@@ -33,13 +33,13 @@ echec() { printf '\nErreur : %s\n' "$*" >&2; exit 1; }
 if command -v apt-get >/dev/null; then
   FAMILLE=apt
   BASE="nginx python3 openssl"; CERTBOT="certbot python3-certbot-nginx"
-  LECTEUR="python3-maxminddb"; MODULE="libnginx-mod-http-geoip2"
+  LECTEUR="python3-maxminddb"; MODULE="libnginx-mod-http-geoip2"; FAIL2BAN="fail2ban python3-systemd"
   installer() { DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$@"; }
   actualiser() { apt-get update -q; }
 elif command -v dnf >/dev/null; then
   FAMILLE=dnf
   BASE="nginx python3 openssl"; CERTBOT="certbot python3-certbot-nginx"
-  LECTEUR="python3-maxminddb"; MODULE="nginx-mod-http-geoip2"
+  LECTEUR="python3-maxminddb"; MODULE="nginx-mod-http-geoip2"; FAIL2BAN="fail2ban-server python3-systemd"
   installer() { dnf install -y -q "$@"; }
   actualiser() {
     # Dans un sous-shell : os-release définit aussi une variable VERSION.
@@ -49,13 +49,13 @@ elif command -v dnf >/dev/null; then
 elif command -v pacman >/dev/null; then
   FAMILLE=pacman
   BASE="nginx python openssl"; CERTBOT="certbot certbot-nginx"
-  LECTEUR="python-maxminddb"; MODULE="nginx-mod-geoip2"
+  LECTEUR="python-maxminddb"; MODULE="nginx-mod-geoip2"; FAIL2BAN="fail2ban python-systemd"
   installer() { pacman -S --needed --noconfirm "$@"; }
   actualiser() { :; }
 elif command -v zypper >/dev/null; then
   FAMILLE=zypper
   BASE="nginx python3 openssl"; CERTBOT="certbot python3-certbot-nginx"
-  LECTEUR="python3-maxminddb"; MODULE="nginx-module-geoip2"
+  LECTEUR="python3-maxminddb"; MODULE="nginx-module-geoip2"; FAIL2BAN="fail2ban python3-systemd"
   installer() { zypper --non-interactive install "$@"; }
   actualiser() { zypper --non-interactive refresh; }
 else
@@ -70,6 +70,8 @@ installer $BASE || echec "impossible d'installer : $BASE"
 installer $CERTBOT || avis "Certbot indisponible : les certificats Let's Encrypt ne fonctionneront pas."
 installer "$LECTEUR" || avis "lecteur de localisation indisponible : pas de pays dans le journal."
 installer "$MODULE" || avis "module geoip2 indisponible : pas de blocage par pays."
+# shellcheck disable=SC2086
+installer $FAIL2BAN || avis "Fail2ban indisponible : pas de bannissement automatique."
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' || echec "Python 3.9 ou plus récent est requis."
 
 # ---------- vérifications avant de toucher à quoi que ce soit ----------
@@ -128,6 +130,12 @@ install -d -m 755 "$APP" "$APP/static"
 install -m 644 "$ICI"/app/*.py "$ICI/app/panneau-journal.conf" "$ICI/VERSION" "$APP/"
 install -m 644 "$ICI"/app/static/* "$APP/static/"
 install -m 755 "$ICI/installer/nginx-panel" /usr/sbin/nginx-panel
+
+# Filtres Fail2ban : ils lisent le journal détaillé du panneau. Aucune surveillance n'est
+# activée ici : c'est l'écran « Protection » qui écrit jail.d/nginx-panel.local.
+if [ -d /etc/fail2ban/filter.d ]; then
+  install -m 644 "$ICI"/installer/fail2ban/nginx-panel-*.conf /etc/fail2ban/filter.d/
+fi
 
 CERTBOT_BIN=$(command -v certbot || echo /usr/bin/certbot)
 install -m 644 "$ICI"/systemd/rp-panel.service "$ICI"/systemd/rp-geoip.service "$ICI"/systemd/rp-geoip.timer \

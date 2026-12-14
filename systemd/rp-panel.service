@@ -9,7 +9,7 @@ Restart=on-failure
 UMask=0077
 # Root est nécessaire pour écrire /etc/nginx et recharger Nginx ; le reste est verrouillé.
 ProtectSystem=strict
-ReadWritePaths=/etc/nginx /var/lib/rp-panel /var/log/nginx -/var/lib/nginx /run
+ReadWritePaths=/etc/nginx /var/lib/rp-panel /var/log/nginx -/var/lib/nginx /run -/etc/fail2ban
 ProtectHome=yes
 PrivateTmp=yes
 NoNewPrivileges=yes
