@@ -4,12 +4,13 @@ import base64, datetime, getpass, hashlib, hmac, ipaddress, json, os, re, secret
 import shlex, shutil, ssl, subprocess, sys, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 import acces
 import protection
 import certificats as gestion_certs
 import integration
+import oidc
 import taches
 from analyseur import ErreurConfig, analyser, appliquer_operations, parcourir
 
@@ -434,6 +435,8 @@ def api_get(route, q):
         return {'texte': '\n'.join(lire_depuis(max(0, taille - 60_000)).splitlines()[-200:])}
     if route == 'protection':
         return protection.vue(sys.modules[__name__])
+    if route == 'oidc':
+        return oidc.vue()
     if route == 'historique':
         res = []
         for t in sorted((DONNEES / 'historique').glob('*.json'), reverse=True)[:100]:
@@ -470,6 +473,8 @@ def api_post(route, c):
             with verrou:
                 return gestion_certs.ACTIONS[route](sys.modules[__name__], c)
         return {'tache': taches.demarrer(gestion_certs.SUIVIES[route], travail, Refus)}
+    if route == 'oidc-tester':             # appel réseau : hors du verrou
+        return oidc.tester(Refus)
     if taches.en_cours() and route != 'deconnexion':
         raise Refus('Un certificat est en cours de traitement : attendez la fin.', 409)
     with verrou:
@@ -477,6 +482,8 @@ def api_post(route, c):
             return gestion_certs.ACTIONS[route](sys.modules[__name__], c)
         if route == 'protection-appliquer':
             return protection.appliquer(sys.modules[__name__], c)
+        if route == 'oidc-enregistrer':
+            return oidc.enregistrer(c, Refus)
         if route == 'bloquer-ip':
             return protection.bloquer_ip(sys.modules[__name__], c)
         if route == 'enregistrer':
@@ -607,6 +614,10 @@ def connexion(ip, c):
             echecs[ip] = recents + [time.time()]
             raise Refus('Identifiants incorrects.', 401)
         echecs.pop(ip, None)
+    return ouvrir_session()
+
+
+def ouvrir_session():
     jeton, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     sessions[jeton] = {'csrf': csrf, 'vu': time.time()}
     return jeton, csrf
@@ -637,7 +648,7 @@ def adresses_transmises(entetes):
 
 
 STATIQUES = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
-             '/aide.js': ('aide.js', 'text/javascript'), '/blocage.js': ('blocage.js', 'text/javascript'), '/acces.js': ('acces.js', 'text/javascript'), '/style.css': ('style.css', 'text/css'),
+             '/aide.js': ('aide.js', 'text/javascript'), '/blocage.js': ('blocage.js', 'text/javascript'), '/acces.js': ('acces.js', 'text/javascript'), '/parametres.js': ('parametres.js', 'text/javascript'), '/style.css': ('style.css', 'text/css'),
              '/logo.svg': ('logo.svg', 'image/svg+xml')}
 
 
@@ -659,6 +670,37 @@ class Gestionnaire(BaseHTTPRequestHandler):
             self.send_header('Set-Cookie', cookie)
         self.end_headers()
         self.wfile.write(corps)
+
+    def rediriger(self, url, *cookies):
+        self.send_response(302)
+        for k, v in (('Location', url), ('Content-Length', '0'), ('Cache-Control', 'no-store'),
+                     ('Referrer-Policy', 'no-referrer')):
+            self.send_header(k, v)
+        for c in cookies:
+            self.send_header('Set-Cookie', c)
+        self.end_headers()
+
+    def oidc(self, route, q):
+        """Connexion par OpenID Connect : routes accessibles sans session."""
+        if route == 'info':
+            return self.envoyer(200, oidc.info())
+        lien = f'{oidc.COOKIE}=; Path=/api/oidc/; Max-Age=0; Secure; HttpOnly; SameSite=Lax'
+        try:
+            if route == 'debut':
+                retour = f"https://{self.headers.get('Host')}{oidc.CHEMIN_RETOUR}"
+                url, valeur = oidc.commencer(retour)
+                return self.rediriger(url, f'{oidc.COOKIE}={valeur}; Path=/api/oidc/; Max-Age={oidc.DELAI}; '
+                                           'Secure; HttpOnly; SameSite=Lax')
+            if route == 'retour':
+                m = re.search(rf'(?:^|;\s*){oidc.COOKIE}=([\w-]+)', self.headers.get('Cookie') or '')
+                nom = oidc.terminer({k: v[0] for k, v in q.items()}, m.group(1) if m else '')
+                jeton, _ = ouvrir_session()
+                self.log_message('connexion OpenID Connect de %s', nom)
+                return self.rediriger('/', lien, f'__Host-rp={jeton}; Path=/; Secure; HttpOnly; SameSite=Strict')
+        except oidc.ErreurOidc as e:
+            self.log_message('connexion OpenID Connect refusée : %s', e)
+            return self.rediriger('/?erreur_oidc=' + quote(str(e)[:400]), lien)
+        raise Refus('Inconnu', 404)
 
     def controler_origine(self):
         ip = ipaddress.ip_address(self.client_address[0])
@@ -705,6 +747,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 return self.envoyer(200, (ICI / 'static' / nom).read_bytes(), type_)
             if not url.path.startswith('/api/'):
                 raise Refus('Inconnu', 404)
+            if url.path.startswith('/api/oidc/'):
+                return self.oidc(url.path[10:], parse_qs(url.query))
             _, s = self.session()
             route = url.path[5:]
             if route == 'session':

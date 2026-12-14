@@ -93,3 +93,5 @@ header nav button.choisi,header nav button[aria-current]{background:var(--accent
 #connexion .marque img{width:40px;height:40px}
 .principal{box-shadow:3px 3px 0 var(--encre)}
 @media(prefers-color-scheme:dark){#connexion{border-color:var(--trait)}.principal{box-shadow:3px 3px 0 #000}}
+a.bouton{display:block;text-align:center;text-decoration:none;color:inherit;background:var(--carte);border:1px solid var(--trait);border-radius:2px;padding:6px 10px;font-weight:600}
+a.bouton:hover{border-color:var(--accent)}#separateur-oidc{text-align:center;margin:0}[hidden]{display:none!important}

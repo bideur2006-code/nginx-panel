@@ -38,6 +38,9 @@ Nginx : sites, certificats HTTPS, blocage des indésirables et journal des visit
 - **Blocage** : continents, pays, régions, adresses IP, robots, pages pièges, limite de débit.
   Le réseau local et la validation Let's Encrypt ne sont jamais bloqués.
   **Tout est désactivé à l'installation.**
+- **Connexion par OpenID Connect** (facultative) : Authelia, Authentik, Keycloak… avec leur
+  double authentification. Accès limité à des utilisateurs ou des groupes ; le mot de passe local
+  reste utilisable en secours. Réglages dans « Paramètres ».
 - **Journal d'accès** lisible : visiteurs, pays et ville, propriétaire de l'adresse, tentatives
   suspectes. La localisation est faite **sur le serveur** : les adresses des visiteurs ne sont
   envoyées à personne.
@@ -135,6 +138,18 @@ La désinstallation retire les ajouts du panneau dans la configuration de Nginx.
 certificats restent. Les paquets installés, les lignes `include` et `load_module` de
 `nginx.conf` restent aussi.
 
+## Connexion par Authelia (OpenID Connect)
+
+Dans **Paramètres**, renseignez l'adresse d'Authelia (`https://auth.exemple.fr`), un identifiant
+client, un secret et les utilisateurs ou groupes autorisés. L'écran affiche l'**adresse de retour**
+à déclarer dans Authelia et un exemple de bloc `identity_providers.oidc.clients`.
+
+- Le panneau ne joint que le réseau local : si le nom d'Authelia pointe vers votre adresse publique,
+  ajoutez-le à `/etc/hosts` du serveur (`127.0.0.1 auth.exemple.fr` si ce Nginx publie Authelia).
+- Certificat local ou auto-signé : collez le certificat de l'autorité dans les réglages.
+- Jetons signés en RS256 (le réglage par défaut d'Authelia). Pour LDAP, branchez l'annuaire sur
+  Authelia.
+
 ## Sécurité
 
 - **N'exposez jamais le panneau à Internet** (pas de redirection de port vers 8765).
@@ -157,6 +172,7 @@ bloque notamment WordPress et phpMyAdmin : ne l'activez pas si vous les héberge
 ```bash
 ./construire.sh                  # fabrique dist/nginx-panel-VERSION.run et sa somme de contrôle
 python3 tests/test_analyseur.py  # tests de l'analyseur de configuration
+python3 tests/test_oidc.py       # connexion OpenID Connect, avec un faux fournisseur
 # Parcours complet, sur une machine JETABLE uniquement :
 sudo sh tests/essai-installation.sh dist/nginx-panel-*.run --machine-jetable
 ```

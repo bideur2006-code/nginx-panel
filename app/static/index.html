@@ -13,6 +13,8 @@
   <label>Utilisateur <input name="utilisateur" autocomplete="username" required></label>
   <label>Mot de passe <input name="mdp" type="password" autocomplete="current-password" required></label>
   <button class="principal">Se connecter</button>
+  <p id="separateur-oidc" class="note" hidden>ou</p>
+  <a id="connexion-oidc" class="bouton" href="/api/oidc/debut" hidden></a>
   <p id="erreur-connexion" class="rouge"></p>
 </form>
 <div id="appli" hidden>
@@ -27,6 +29,7 @@
       <button data-vue="historique">Historique</button>
       <button data-vue="acces">Journal d'accès</button>
       <button data-vue="journal">Journal d'erreurs</button>
+      <button data-vue="parametres">Paramètres</button>
     </nav>
     <button id="tester">Tester la config</button>
     <button id="quitter">Déconnexion</button>
@@ -40,6 +43,7 @@
 <script src="/aide.js"></script>
 <script src="/acces.js"></script>
 <script src="/blocage.js"></script>
+<script src="/parametres.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

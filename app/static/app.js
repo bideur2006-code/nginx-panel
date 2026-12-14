@@ -43,7 +43,7 @@ async function action(route, corps) {
   finally { occupe = false; document.body.classList.remove('attente'); }
 }
 
-function afficherConnexion() { $('#appli').hidden = true; $('#connexion').hidden = false; }
+function afficherConnexion() { $('#appli').hidden = true; $('#connexion').hidden = false; preparerConnexionOidc(); }
 async function demarrer() {
   $('#connexion').hidden = true; $('#appli').hidden = false;
   await rafraichir();
@@ -453,7 +453,7 @@ async function vueJournal() {
     el('pre', { textContent: texte || 'Journal vide.' }));
 }
 
-const VUES = { sites: async () => accueil(), nouveau: vueNouveau, certificats: vueCertificats, historique: vueHistorique, journal: vueJournal, acces: vueAcces, blocage: vueBlocage };
+const VUES = { sites: async () => accueil(), nouveau: vueNouveau, certificats: vueCertificats, historique: vueHistorique, journal: vueJournal, acces: vueAcces, blocage: vueBlocage, parametres: vueParametres };
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (!quitterSansPerte()) return;
   courant = null; modifie = () => false; $('#message').hidden = true;

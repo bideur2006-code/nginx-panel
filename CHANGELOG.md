@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.2.0
+
+- Nouvel écran **Paramètres** : connexion au panneau par **OpenID Connect** (Authelia, Authentik,
+  Keycloak…), donc avec la double authentification du fournisseur. Accès limité à des utilisateurs
+  ou des groupes choisis ; le mot de passe local reste utilisable en secours.
+- L'écran donne l'adresse de retour et un exemple de configuration pour Authelia.
+
 ## 1.1.0
 
 - Nouvelle identité visuelle : logo, couleurs (bleu cobalt et encre), interface du panneau assortie, thème sombre automatique.
